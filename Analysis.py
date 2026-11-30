@@ -381,13 +381,8 @@ def correctLightingLabels(image_results, mapping):
 
     return image_results
 
-def create_image_comparison(
-    trial,
-    latency_opencv,
-    IOU_opencv,
-    latency_yolo,
-    IOU_yolo
-):
+def create_image_comparison(trial, latency_opencv, IOU_opencv, latency_yolo, IOU_yolo):
+
     # Combine OpenCV results.
     opencv = latency_opencv.merge(
         IOU_opencv,
@@ -396,12 +391,23 @@ def create_image_comparison(
     )
 
     opencv = opencv[
-        ["image_id", "processing_ms",
-         "stored_image_end_to_end_ms", "iou"]
+        ["image_id", "run_id", "execution_id",
+         "processing_ms", "stored_image_end_to_end_ms",
+         "iou", "prediction_count", "selected_prediction_id",
+         "pred_x1", "pred_y1", "pred_x2", "pred_y2", "confidence"]
     ].rename(columns={
+        "run_id": "run_id_openCV",
+        "execution_id": "execution_id_openCV",
         "processing_ms": "processing_ms_openCV",
         "stored_image_end_to_end_ms": "end_to_end_ms_openCV",
-        "iou": "iou_openCV"
+        "iou": "iou_openCV",
+        "prediction_count": "prediction_count_openCV",
+        "selected_prediction_id": "selected_prediction_id_openCV",
+        "pred_x1": "pred_x1_openCV",
+        "pred_y1": "pred_y1_openCV",
+        "pred_x2": "pred_x2_openCV",
+        "pred_y2": "pred_y2_openCV",
+        "confidence": "confidence_openCV"
     })
 
     # Combine YOLO results.
@@ -412,12 +418,23 @@ def create_image_comparison(
     )
 
     yolo = yolo[
-        ["image_id", "processing_ms",
-         "stored_image_end_to_end_ms", "iou"]
+        ["image_id", "run_id", "execution_id",
+         "processing_ms", "stored_image_end_to_end_ms",
+         "iou", "prediction_count", "selected_prediction_id",
+         "pred_x1", "pred_y1", "pred_x2", "pred_y2", "confidence"]
     ].rename(columns={
+        "run_id": "run_id_yolo",
+        "execution_id": "execution_id_yolo",
         "processing_ms": "processing_ms_yolo",
         "stored_image_end_to_end_ms": "end_to_end_ms_yolo",
-        "iou": "iou_yolo"
+        "iou": "iou_yolo",
+        "prediction_count": "prediction_count_yolo",
+        "selected_prediction_id": "selected_prediction_id_yolo",
+        "pred_x1": "pred_x1_yolo",
+        "pred_y1": "pred_y1_yolo",
+        "pred_x2": "pred_x2_yolo",
+        "pred_y2": "pred_y2_yolo",
+        "confidence": "confidence_yolo"
     })
 
     # Check that both methods processed the same images.
@@ -569,6 +586,9 @@ def add_experimental_data(comparison, lux_data, ground_truth, mapping):
 
 if __name__ == "__main__":
 
+    ground_truth = loadGroundTruth()
+    background_mapping = loadBackgroundMapping()
+    
     lux_data = avgLux()
 
     trials = [1]
@@ -593,17 +613,9 @@ if __name__ == "__main__":
 
         trial_summary.to_csv(output_dir / f"trial{trial}" / "trial_summary.csv", index=False)
 
-        background_mapping = loadBackgroundMapping()
+        image_comparison = create_image_comparison(trial, latency_opencv, IOU_opencv, latency_yolo, IOU_yolo)
 
-        image_results = correctLightingLabels(image_results, background_mapping)
-
-        image_comparison = create_image_comparison(
-            trial,
-            latency_opencv,
-            IOU_opencv,
-            latency_yolo,
-            IOU_yolo
-        )
+        image_comparison = add_experimental_data(image_comparison, lux_data, ground_truth, background_mapping)
 
         image_comparison.to_csv(output_dir / f"trial{trial}" / "final_data_dictionary.csv", index=False)
 
