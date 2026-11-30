@@ -1,0 +1,2 @@
+run_id,method,run_start_ns,run_end_ns,warmups,sample_interval_s,image_count,cpu_user_start_s,cpu_user_end_s,cpu_system_start_s,cpu_system_end_s,run_elapsed_ms
+yolo26n_20261128T173350638572Z,yolo26n,760106331495,857430061093,5,0.1,420,5.66,203.99,0.45,2.68,97323.729598
