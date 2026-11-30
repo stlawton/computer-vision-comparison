@@ -48,6 +48,8 @@ def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
             gt["object_present"]
         ).lower() == "true"
 
+        best_prediction = None
+
         if not object_present:
             # IoU is not applicable when no object exists.
             iou = None
@@ -85,6 +87,8 @@ def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
                 # Select the prediction with highest IoU.
                 best_index = torch.argmax(ious[0]).item()
 
+                best_prediction = predictions.iloc[best_index]
+
                 iou = ious[0, best_index].item()
 
                 # Draw only the best prediction in green.
@@ -101,10 +105,19 @@ def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
                 )
 
         # Record the calculated IoU.
-        results.append({
+        result = {
             "image_id": image_id,
-            "iou": iou
-        })
+            "iou": iou,
+            "prediction_count": len(predictions),
+            "best_prediction": best_prediction.get("prediction_id") if best_prediction is not None else None
+        }
+
+        for column in ["pred_x1", "pred_y1", "pred_x2", "pred_y2"]:
+            result[column] = best_prediction[column] if best_prediction is not None else None
+
+        result["confidence"] = best_prediction.get("confidence") if best_prediction is not None else None
+
+        results.append(result)
 
         # Save the annotated image.
         cv.imwrite(
@@ -112,24 +125,25 @@ def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
             output_image
         )
 
+        
+
     return results
 
 
 if __name__ == "__main__":
 
-    dataset = input("Enter the dataset name (e.g., Pilot): ")
+    dataset = "FinalTest"
 
-    method = input("Enter the method name (e.g., openCV): ")
+    for method in ["openCV", "yolo"]:
+        for trial in range(1, 11):
 
-    trial = input("Enter the trial number (1, 2, 3, etc.): ") 
+            prediction_csv = Path(f"output/{dataset}/trial{trial}/raw/{method}_predictions.csv")
+            ground_truth_csv = Path(f"output/{dataset}/ground_truth/ground_truth.csv")
 
-    prediction_csv = Path(f"output/{dataset}/trial{trial}/raw/{method}_predictions.csv")
-    ground_truth_csv = Path(f"output/{dataset}/ground_truth/ground_truth.csv")
+            iou_results = get_iou(dataset, method, trial, prediction_csv, ground_truth_csv)
 
-    iou_results = get_iou(dataset, method, trial, prediction_csv, ground_truth_csv)
-
-    iou_df = pd.DataFrame(iou_results)
-    iou_df.to_csv(
-        Path(f"output/{dataset}/trial{trial}/raw/{method}_iou_results.csv"),
-        index=False
-    )
+            iou_df = pd.DataFrame(iou_results)
+            iou_df.to_csv(
+                Path(f"output/{dataset}/trial{trial}/raw/{method}_iou_results.csv"),
+                index=False
+            )
