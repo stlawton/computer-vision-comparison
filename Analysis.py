@@ -69,6 +69,11 @@ def loadBackgroundMapping():
 
     return mapping
 
+def loadPositionMapping():
+
+    path = Path("output/FinalTest/position_mapping.csv")
+
+    return pd.read_csv(path)
 
 #################### CALCULATIONS ##################################
 
@@ -250,6 +255,47 @@ def calculate_average_IOU(IOU_opencv, IOU_yolo):
 
 
     return avg_IOU_dictionary, total_avg_IOU
+
+def calculate_detection_results(image_comparison, threshold=0.50):
+
+    results = image_comparison[
+        ["trial", "image_id", "lighting_condition", "position",
+         "object_present", "iou_openCV", "iou_yolo",
+         "prediction_count_openCV", "prediction_count_yolo"]
+    ].copy()
+
+    for method in ["openCV", "yolo"]:
+
+        present = results["object_present"]
+        count = results[f"prediction_count_{method}"]
+        iou = results[f"iou_{method}"]
+
+        # Did the method produce any predictions?
+        results[f"detected_{method}"] = count > 0
+
+        # Does the best prediction correctly match the object?
+        matched = present & (iou >= threshold)
+
+        # Detection classification.
+        results[f"tp_{method}"] = matched.astype(int)
+
+        results[f"fp_{method}"] = (
+            count - results[f"tp_{method}"]
+        ).astype(int)
+
+        results[f"fn_{method}"] = (
+            present & ~matched
+        ).astype(int)
+
+        results[f"tn_{method}"] = (
+            ~present & (count == 0)
+        ).astype(int)
+
+        results[f"successful_detection_{method}"] = (
+            matched | (~present & (count == 0))
+        )
+
+    return results
 
 
 ############################## OUTPUT #########################################
@@ -601,11 +647,82 @@ def add_experimental_data(comparison, lux_data, ground_truth, mapping):
     return combined
 
 
+def create_detection_summary(trial, detection_results):
+
+    results = []
+
+    for method in ["openCV", "yolo"]:
+
+        tp = int(detection_results[f"tp_{method}"].sum())
+        fp = int(detection_results[f"fp_{method}"].sum())
+        fn = int(detection_results[f"fn_{method}"].sum())
+        tn = int(detection_results[f"tn_{method}"].sum())
+
+        precision = tp / (tp + fp) if tp + fp else 0
+        recall = tp / (tp + fn) if tp + fn else 0
+        f1 = (
+            2 * precision * recall / (precision + recall)
+            if precision + recall else 0
+        )
+
+        success_rate = float(
+            detection_results[f"successful_detection_{method}"].mean()
+        )
+
+        background = detection_results[
+            ~detection_results["object_present"]
+        ]
+
+        false_alarm_rate = float(
+            (background[f"prediction_count_{method}"] > 0).mean()
+        )
+
+        results.append({
+            "trial": trial,
+            "method": method,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "tn": tn,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "success_rate": success_rate,
+            "background_false_alarm_rate": false_alarm_rate
+        })
+
+    return pd.DataFrame(results)
+
+def position_mapping(data, position_mapping):
+    mapping = position_mapping.rename(columns={
+        "position_num": "position",
+        "position": "position_name",
+        "orientation": "object_orientation"
+    })
+
+    data = data.merge(
+        mapping[["position", "position_name", "object_orientation"]],
+        on="position",
+        how="left",
+        validate="many_to_one"
+    )
+
+    position_index = data.columns.get_loc("position")
+
+    for column in ["position_name", "object_orientation"]:
+        data.insert(position_index + 1, column, data.pop(column))
+        position_index += 1
+
+    return data
+
+
+
 
 if __name__ == "__main__":
 
     ground_truth = loadGroundTruth()
     background_mapping = loadBackgroundMapping()
+    position_mapping_data = loadPositionMapping()
     
     lux_data = avgLux()
 
@@ -621,6 +738,7 @@ if __name__ == "__main__":
         position_iou_results, total_avg_IOU = calculate_average_IOU(IOU_opencv, IOU_yolo)
 
         position_summary = create_position_summary(trial, lux_data, position_iou_results)
+        position_summary = position_mapping(position_summary, position_mapping_data)
 
         output_dir = Path("output/FinalTest/analysis")
         (output_dir / f"trial{trial}").mkdir(parents=True, exist_ok=True)
@@ -634,6 +752,35 @@ if __name__ == "__main__":
         image_comparison = create_image_comparison(trial, latency_opencv, IOU_opencv, latency_yolo, IOU_yolo, position_iou_results)
 
         image_comparison = add_experimental_data(image_comparison, lux_data, ground_truth, background_mapping)
+
+        detection_results = calculate_detection_results(image_comparison)
+        detection_results = position_mapping(detection_results, position_mapping_data)
+
+        detection_summary = create_detection_summary(trial, detection_results)
+
+        detection_summary.to_csv(output_dir / f"trial{trial}" / "detection_summary.csv", index=False)
+
+        detection_results.to_csv(output_dir / f"trial{trial}" / "detection_results.csv", index=False)
+
+        detection_columns = ["trial", "image_id"]
+
+        for method in ["openCV", "yolo"]:
+            detection_columns.extend([
+                f"detected_{method}",
+                f"successful_detection_{method}",
+                f"tp_{method}",
+                f"fp_{method}",
+                f"fn_{method}",
+                f"tn_{method}",
+            ])
+
+        image_comparison = image_comparison.merge(
+            detection_results[detection_columns],
+            on=["trial", "image_id"],
+            validate="one_to_one"
+        )
+
+        image_comparison = position_mapping(image_comparison, position_mapping_data)
 
         image_comparison.to_csv(output_dir / f"trial{trial}" / "final_data_dictionary.csv", index=False)
 
