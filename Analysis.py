@@ -343,7 +343,7 @@ def create_position_summary(trial, lux_data, position_iou_results, image_compari
             metrics[f"f1_{method}"] = (
                 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None
             )
-            metrics[f"successful_rate_{method}"] = group[f"successful_detection_{method}"].mean()
+            metrics[f"success_rate_{method}"] = group[f"successful_detection_{method}"].mean()
             metrics[f"avg_prediction_count_{method}"] = group[f"prediction_count_{method}"].mean()
             metrics[f"background_false_positive_rate_{method}"] = (
                 group[f"detected_{method}"].mean() if position == 11 else None
@@ -708,7 +708,7 @@ def create_detection_summary(trial, detection_results):
             ~detection_results["object_present"]
         ]
 
-        false_alarm_rate = float(
+        false_positive_rate = float(
             (background[f"prediction_count_{method}"] > 0).mean()
         )
 
@@ -723,7 +723,7 @@ def create_detection_summary(trial, detection_results):
             "recall": recall,
             "f1": f1,
             "success_rate": success_rate,
-            "background_false_alarm_rate": false_alarm_rate
+            "background_false_positive_rate": false_positive_rate
         })
 
     return pd.DataFrame(results)
