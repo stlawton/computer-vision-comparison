@@ -126,8 +126,8 @@ def calculate_average_latency_full(latency_opencv, latency_yolo):
 
 
     return {
-        "avg_full_latency_opencv": avg_full_opencv,
-        "std_full_latency_opencv": std_full_opencv,
+        "avg_full_latency_openCV": avg_full_opencv,
+        "std_full_latency_openCV": std_full_opencv,
         "avg_full_latency_yolo": avg_full_yolo,
         "std_full_latency_yolo": std_full_yolo
     }
@@ -139,8 +139,8 @@ def calculate_average_latency_processing(latency_opencv, latency_yolo):
     std_processing_yolo = float(latency_yolo["processing_ms"].std())
 
     return {
-        "avg_processing_latency_opencv": avg_processing_opencv,
-        "std_processing_latency_opencv": std_processing_opencv,
+        "avg_processing_latency_openCV": avg_processing_opencv,
+        "std_processing_latency_openCV": std_processing_opencv,
         "avg_processing_latency_yolo": avg_processing_yolo,
         "std_processing_latency_yolo": std_processing_yolo
     }
@@ -161,8 +161,8 @@ def calculate_average_cpu(resources_opencv, resources_yolo):
     std_cpu_yolo = float(resources_yolo["cpu_percent"].std())
 
     return {
-        "avg_cpu_opencv": avg_cpu_opencv,
-        "std_cpu_opencv": std_cpu_opencv,
+        "avg_cpu_openCV": avg_cpu_opencv,
+        "std_cpu_openCV": std_cpu_opencv,
         "avg_cpu_yolo": avg_cpu_yolo,
         "std_cpu_yolo": std_cpu_yolo
     }
@@ -175,8 +175,8 @@ def calculate_average_memory(resources_opencv, resources_yolo):
     std_memory_yolo = float(resources_yolo["memory_rss_bytes"].std() / 1_000_000)  # Convert bytes to megabytes
 
     return {
-        "avg_memory_opencv": avg_memory_opencv,
-        "std_memory_opencv": std_memory_opencv,
+        "avg_memory_openCV": avg_memory_opencv,
+        "std_memory_openCV": std_memory_opencv,
         "avg_memory_yolo": avg_memory_yolo,
         "std_memory_yolo": std_memory_yolo
     }
@@ -188,8 +188,8 @@ def calculate_average_temperature(resources_opencv, resources_yolo):
     std_temp_yolo = float(resources_yolo["temperature_c"].std())
 
     return {
-        "avg_temp_opencv": avg_temp_opencv,
-        "std_temp_opencv": std_temp_opencv,
+        "avg_temp_openCV": avg_temp_opencv,
+        "std_temp_openCV": std_temp_opencv,
         "avg_temp_yolo": avg_temp_yolo,
         "std_temp_yolo": std_temp_yolo
     }
@@ -234,8 +234,8 @@ def calculate_average_IOU(IOU_opencv, IOU_yolo):
         position = img_data["position"]
 
         avg_IOU_dictionary[f"Position_{position}_{lighting_condition}_avg_IOU"] = {
-            "opencv": avg_IOU_opencv,
-            "std_opencv": std_IOU_opencv,
+            "openCV": avg_IOU_opencv,
+            "std_openCV": std_IOU_opencv,
             "yolo": avg_IOU_yolo,
             "std_yolo": std_IOU_yolo
         }
@@ -247,8 +247,8 @@ def calculate_average_IOU(IOU_opencv, IOU_yolo):
     total_std_IOU_yolo = float(IOU_yolo["iou"].iloc[0:300].std())
 
     total_avg_IOU = {
-        "total_avg_IOU_opencv": total_avg_IOU_opencv,
-        "total_std_IOU_opencv": total_std_IOU_opencv,
+        "total_avg_IOU_openCV": total_avg_IOU_opencv,
+        "total_std_IOU_openCV": total_std_IOU_opencv,
         "total_avg_IOU_yolo": total_avg_IOU_yolo,
         "total_std_IOU_yolo": total_std_IOU_yolo
     }
@@ -353,8 +353,8 @@ def create_position_summary(trial, lux_data, position_iou_results, image_compari
         results.append({
             "trial": trial,
             **row.to_dict(),
-            "avg_IOU_opencv": iou["opencv"] if iou else None,
-            "std_IOU_opencv": iou["std_opencv"] if iou else None,
+            "avg_IOU_openCV": iou["openCV"] if iou else None,
+            "std_IOU_openCV": iou["std_openCV"] if iou else None,
             "avg_IOU_yolo": iou["yolo"] if iou else None,
             "std_IOU_yolo": iou["std_yolo"] if iou else None,
             **metrics
@@ -373,7 +373,7 @@ def create_trial_summary(trial, latency_results, resource_results, total_avg_IOU
 
     results = []
 
-    for method in ["opencv", "yolo"]:
+    for method in ["openCV", "yolo"]:
 
         results.append({
             "trial": trial,
@@ -761,11 +761,10 @@ if __name__ == "__main__":
     
     lux_data = avgLux()
 
-    trials = [1]
+    trials = range(1, 11)
 
-    #for i in range (1,11):
     for trial in trials:
-        latency_opencv, resources_opencv, IOU_opencv, predictions_openCV = loadOpenCV(trial)
+        latency_opencv, resources_opencv, IOU_opencv, predictions_opencv = loadOpenCV(trial)
         latency_yolo, resources_yolo, IOU_yolo, predictions_yolo = loadYolo(trial)
 
         latency_results = latency_analysis(latency_opencv, latency_yolo)
@@ -777,8 +776,6 @@ if __name__ == "__main__":
 
         trial_summary = create_trial_summary(trial, latency_results, resource_results, total_avg_IOU)
 
-        trial_summary.to_csv(output_dir / f"trial{trial}" / "trial_summary.csv", index=False)
-
         image_comparison = create_image_comparison(trial, latency_opencv, IOU_opencv, latency_yolo, IOU_yolo, position_iou_results)
 
         image_comparison = add_experimental_data(image_comparison, lux_data, ground_truth, background_mapping)
@@ -788,9 +785,14 @@ if __name__ == "__main__":
 
         detection_summary = create_detection_summary(trial, detection_results)
 
-        detection_summary.to_csv(output_dir / f"trial{trial}" / "detection_summary.csv", index=False)
+        trial_summary = trial_summary.merge(
+            detection_summary,
+            on=["trial", "method"],
+            how="left",
+            validate="one_to_one"
+        )
 
-        detection_results.to_csv(output_dir / f"trial{trial}" / "detection_results.csv", index=False)
+        trial_summary.to_csv(output_dir / f"trial{trial}" / "trial_summary.csv", index=False)
 
         detection_columns = ["trial", "image_id"]
 
