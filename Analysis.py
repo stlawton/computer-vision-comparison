@@ -300,7 +300,7 @@ def calculate_detection_results(image_comparison, threshold=0.50):
 
 ############################## OUTPUT #########################################
 
-def create_position_summary(trial, lux_data, position_iou_results):
+def create_position_summary(trial, lux_data, position_iou_results, image_comparison):
 
     results = []
 
@@ -316,13 +316,48 @@ def create_position_summary(trial, lux_data, position_iou_results):
         if position <= 10 and iou is None:
             raise ValueError(f"Missing IoU results for {key}")
 
+        group = image_comparison[
+            (image_comparison["position"] == position) &
+            (image_comparison["lighting_condition"] == lighting)
+        ]
+
+        metrics = {}
+        for method in ["openCV", "yolo"]:
+
+            metrics[f"avg_processing_ms_{method}"] = group[f"processing_ms_{method}"].mean()
+            metrics[f"std_processing_ms_{method}"] = group[f"processing_ms_{method}"].std()
+            metrics[f"avg_end_to_end_ms_{method}"] = group[f"end_to_end_ms_{method}"].mean()
+            metrics[f"std_end_to_end_ms_{method}"] = group[f"end_to_end_ms_{method}"].std()
+
+            tp = int(group[f"tp_{method}"].sum())
+            fp = int(group[f"fp_{method}"].sum())
+            fn = int(group[f"fn_{method}"].sum())
+            tn = int(group[f"tn_{method}"].sum())
+
+            metrics[f"tp_{method}"] = tp
+            metrics[f"fp_{method}"] = fp
+            metrics[f"fn_{method}"] = fn
+            metrics[f"tn_{method}"] = tn
+            metrics[f"precision_{method}"] = tp / (tp + fp) if tp + fp else None
+            metrics[f"recall_{method}"] = tp / (tp + fn) if tp + fn else None
+            metrics[f"f1_{method}"] = (
+                2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None
+            )
+            metrics[f"successful_rate_{method}"] = group[f"successful_detection_{method}"].mean()
+            metrics[f"avg_prediction_count_{method}"] = group[f"prediction_count_{method}"].mean()
+            metrics[f"background_false_positive_rate_{method}"] = (
+                group[f"detected_{method}"].mean() if position == 11 else None
+            )
+
+
         results.append({
             "trial": trial,
             **row.to_dict(),
             "avg_IOU_opencv": iou["opencv"] if iou else None,
             "std_IOU_opencv": iou["std_opencv"] if iou else None,
             "avg_IOU_yolo": iou["yolo"] if iou else None,
-            "std_IOU_yolo": iou["std_yolo"] if iou else None
+            "std_IOU_yolo": iou["std_yolo"] if iou else None,
+            **metrics
         })
 
     summary = pd.DataFrame(results)
@@ -737,13 +772,8 @@ if __name__ == "__main__":
         resource_results = resource_analysis(resources_opencv, resources_yolo)
         position_iou_results, total_avg_IOU = calculate_average_IOU(IOU_opencv, IOU_yolo)
 
-        position_summary = create_position_summary(trial, lux_data, position_iou_results)
-        position_summary = position_mapping(position_summary, position_mapping_data)
-
         output_dir = Path("output/FinalTest/analysis")
         (output_dir / f"trial{trial}").mkdir(parents=True, exist_ok=True)
-
-        position_summary.to_csv(output_dir / f"trial{trial}" / "position_summary.csv", index=False)
 
         trial_summary = create_trial_summary(trial, latency_results, resource_results, total_avg_IOU)
 
@@ -783,4 +813,10 @@ if __name__ == "__main__":
         image_comparison = position_mapping(image_comparison, position_mapping_data)
 
         image_comparison.to_csv(output_dir / f"trial{trial}" / "final_data_dictionary.csv", index=False)
+
+        position_summary = create_position_summary(trial, lux_data, position_iou_results, image_comparison)
+        position_summary = position_mapping(position_summary, position_mapping_data)
+
+        position_summary.to_csv(output_dir / f"trial{trial}" / "position_summary.csv", index=False)
+
 
