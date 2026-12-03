@@ -540,11 +540,11 @@ def create_image_comparison(trial, latency_opencv, IOU_opencv, latency_yolo, IOU
     )
 
     combined["avg_iou_openCV"] = position_keys.map(
-        lambda key: position_iou_results.get(key, {}).get("opencv")
+        lambda key: position_iou_results.get(key, {}).get("openCV")
     )
 
     combined["std_iou_openCV"] = position_keys.map(
-        lambda key: position_iou_results.get(key, {}).get("std_opencv")
+        lambda key: position_iou_results.get(key, {}).get("std_openCV")
     )
 
     combined["avg_iou_yolo"] = position_keys.map(
