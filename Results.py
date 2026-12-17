@@ -1,5 +1,8 @@
 import csv
 
+# Saves a list of measurement dictionaries to a CSV file.
+# Each dictionary should have the same keys, which will be used as column headers.
+
 def save_csv(filename, measurements):
 
     if not measurements:
