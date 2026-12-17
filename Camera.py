@@ -2,8 +2,14 @@ from picamera2 import Picamera2
 from libcamera import controls
 from pathlib import Path
 
+# Script to capture images using the Raspberry Pi camera module.
+# Allows specifying the number of images, batch or dataset name, lux value, and position.
+# Images are saved to the corresponding batch directory in the Datasets folder.
+
 def take_picture(camera, counter, num_imgs, batch, lux, position):
 
+    # Configure the camera with manual exposure, white balance, and focus settings.
+    # Settings were determined by taking multiple test images and averaging collected metadata.
     config = camera.create_still_configuration(
         main={
             "size": (1920, 1080),
@@ -27,6 +33,7 @@ def take_picture(camera, counter, num_imgs, batch, lux, position):
     camera.configure(config)
     camera.start()
 
+    # Capture the specified number of images, incrementing the counter for each captured image.
     try:
         for i in range(num_imgs):
             camera.capture_file(f"Datasets/{batch}/{batch}{counter+1:03d}_{lux}_{position}.jpg")
@@ -40,7 +47,10 @@ def take_picture(camera, counter, num_imgs, batch, lux, position):
 if __name__ == "__main__":
 
     camera = Picamera2()
-    counter = 300  
+    
+    # Counter value allows user to ensure image filenames are sequential and unique.
+    # User can adjust this value to continue numbering images from a specific point.    
+    counter = 0          
 
     try:
         while True:
