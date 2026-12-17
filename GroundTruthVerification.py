@@ -4,10 +4,9 @@ import cv2 as cv
 import subprocess
 import random
 
-# Script to manage ground-truth data for object detection.
-# Provides functions to transfer images and CSV files between local machine and Raspberry Pi,
-# select and review ground-truth bounding boxes, and save YOLO-compatible label files.
-# Script must be used on device with access to graphical display for manual bounding box selection.
+# Script to conduct double blind verification of ground-truth bounding boxes.
+# Selects random images from each lighting level to have bounding boxes drawn
+# Saves the selected images and their bounding boxes for verification purposes.
 
 
 # Functions for transferring images from the Raspberry Pi to the local machine and vice versa.
@@ -79,7 +78,7 @@ def review_ground_truth(img, reference_bbox):
             cv.destroyWindow("Review")
             return None
 
-
+# Function to select random images for verification, ensuring a balanced representation of lighting conditions and object presence.
 def select_random_images(image_paths):
 
     corrections_path = Path(
@@ -131,6 +130,7 @@ def select_random_images(image_paths):
 
     return selected_images
 
+# Function to get the remote project path on the Raspberry Pi.
 def get_remote_project_path():
 
     return subprocess.check_output([
@@ -139,6 +139,7 @@ def get_remote_project_path():
         'dirname "$(readlink -f ~/research_datasets)"'
     ], text=True).strip()
 
+# Function to transfer the lighting corrections CSV from the Raspberry Pi to the local machine.
 def transfer_lighting_corrections(project_path):
 
     destination = Path("output/FinalTest")
