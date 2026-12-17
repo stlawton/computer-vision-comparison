@@ -1,0 +1,11 @@
+trial,unique_image_ids,object_present,object_absent,raw_results_verified,same_per_image_detection_as_trial1,starting_method
+1,420,300,120,True,True,openCV
+2,420,300,120,True,True,yolo
+3,420,300,120,True,True,openCV
+4,420,300,120,True,True,yolo
+5,420,300,120,True,True,openCV
+6,420,300,120,True,True,yolo
+7,420,300,120,True,True,openCV
+8,420,300,120,True,True,yolo
+9,420,300,120,True,True,openCV
+10,420,300,120,True,True,yolo

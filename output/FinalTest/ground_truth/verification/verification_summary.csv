@@ -1,0 +1,2 @@
+total_images,dataset_percentage,bounding_boxes_compared,mean_iou,median_iou,std_iou,min_iou,max_iou,iou_below_threshold,iou_meeting_threshold,iou_meeting_threshold_percent,presence_disagreements,presence_agreement_percent,images_requiring_review
+84,20.0,60,0.9860118865966797,0.9886883497238159,0.008572944258872117,0.9629903435707092,1.0,0,60,100.0,0,100.0,0

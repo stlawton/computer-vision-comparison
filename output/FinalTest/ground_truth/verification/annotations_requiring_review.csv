@@ -1,0 +1,1 @@
+image_id,gt_object_present,verification_object_present,presence_agreement,gt_x1,gt_y1,gt_x2,gt_y2,verification_x1,verification_y1,verification_x2,verification_y2,iou,review_required
