@@ -4,13 +4,19 @@ import cv2 as cv
 import pandas as pd
 from pathlib import Path
 
+# Script to calculate Intersection over Union (IoU) for object detection results.
+# Loads predictions and ground-truth annotations from CSV files, computes IoU for each image, and saves annotated images.
+# Returns a list of dictionaries containing IoU results for further analysis.
+
 def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
 
+    # Read the ground-truth and prediction CSV files into DataFrames.
     ground_truth_df = pd.read_csv(ground_truth_csv)
     prediction_df = pd.read_csv(prediction_csv)
 
     results = []
 
+    # Define directories for input images and output annotated images.
     image_dir = Path(f"Datasets/{dataset}")
     output_dir = Path(f"output/{dataset}/trial{trial}/iou_image/{method}")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -112,9 +118,11 @@ def get_iou(dataset, method, trial, prediction_csv, ground_truth_csv):
             "best_prediction": best_prediction.get("prediction_id") if best_prediction is not None else None
         }
 
+        # Record the coordinates of the best prediction if available.
         for column in ["pred_x1", "pred_y1", "pred_x2", "pred_y2"]:
             result[column] = best_prediction[column] if best_prediction is not None else None
 
+        # Record the confidence of the best prediction if available.
         result["confidence"] = best_prediction.get("confidence") if best_prediction is not None else None
 
         results.append(result)
@@ -134,12 +142,14 @@ if __name__ == "__main__":
 
     dataset = "FinalTest"
 
+    # Iterate over each method and trial to compute IoU results.
     for method in ["openCV", "yolo"]:
         for trial in range(1, 11):
 
             prediction_csv = Path(f"output/{dataset}/trial{trial}/raw/{method}_predictions.csv")
             ground_truth_csv = Path(f"output/{dataset}/ground_truth/ground_truth.csv")
 
+            # Compute IoU results for the current method and trial.
             iou_results = get_iou(dataset, method, trial, prediction_csv, ground_truth_csv)
 
             iou_df = pd.DataFrame(iou_results)
