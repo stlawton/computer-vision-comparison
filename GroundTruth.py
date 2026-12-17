@@ -3,11 +3,19 @@ import csv
 import cv2 as cv
 import subprocess
 
+# Script to manage ground-truth data for object detection.
+# Provides functions to transfer images and CSV files between local machine and Raspberry Pi,
+# select and review ground-truth bounding boxes, and save YOLO-compatible label files.
+# Script must be used on device with access to graphical display for manual bounding box selection.
+
+
+# Functions for transferring images from the Raspberry Pi to the local machine and vice versa.
 def transfer_images(dataset_path, dataset):
     dataset_path.mkdir(parents=True, exist_ok=True)
 
     subprocess.run(["rsync", "-av", f"slawton@raspberrypi:research_datasets/{dataset}/", str(dataset_path) + "/"],check=True)
 
+# Functions for transferring CSV files from the local machine to the Raspberry Pi.
 def transfer_csv(csv_path, dataset):
 
     # Create the destination directory on the Pi
@@ -30,7 +38,8 @@ def transfer_csv(csv_path, dataset):
         ],
         check=True
     )
-    
+
+# Functions for saving ground-truth measurements to CSV files.
 def save_csv(filename, measurements):
     if not measurements:
         return
@@ -45,6 +54,7 @@ def save_csv(filename, measurements):
         writer.writerows(measurements)
 
 
+# Functions for transferring YOLO label files from the local machine to the Raspberry Pi.
 def transfer_yolo_labels(label_dir, dataset):
 
     remote_dir = f"research_datasets/{dataset}"
@@ -68,7 +78,7 @@ def transfer_yolo_labels(label_dir, dataset):
         check=True
     )
 
-
+# Function allowing manual selection of ground-truth bounding boxes.
 def select_ground_truth(img):
     # Manually draw rectangle
     x, y, w, h = cv.selectROI("Ground Truth", img, showCrosshair=True, fromCenter=False)
@@ -81,6 +91,7 @@ def select_ground_truth(img):
     return (x, y, x + w, y + h)
 
 
+# Function for reviewing and optionally modifying ground-truth bounding boxes.
 def review_ground_truth(img, reference_bbox):
 
     current_bbox = reference_bbox
@@ -112,7 +123,7 @@ def review_ground_truth(img, reference_bbox):
             return None
 
 
-
+# Function for saving YOLO-compatible label files.
 def save_yolo_label(image_path, bbox, class_id, label_dir, image_shape):
 
     label_dir = Path(label_dir)
@@ -165,6 +176,7 @@ if __name__ == "__main__":
 
     measurements = []
 
+    # Iterate over each image to review and record ground-truth bounding boxes.
     for image_path in image_paths:
         img = cv.imread(str(image_path))
 
@@ -187,6 +199,7 @@ if __name__ == "__main__":
             "gt_y2": coordinates[3]
         })
 
+        # Save YOLO-compatible label files for training and validation datasets.
         if dataset == "Training" or dataset == "Validation":
        
             save_yolo_label(
@@ -204,6 +217,7 @@ if __name__ == "__main__":
 
     transfer_csv(csv_path, dataset)
 
+    # Transfer YOLO label files to the Raspberry Pi if applicable.
     if dataset == "Training" or dataset == "Validation":
 
         transfer_yolo_labels(Path(f"Datasets/{dataset}/{dataset}_labels"), dataset)
