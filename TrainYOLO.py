@@ -1,8 +1,10 @@
-
 from pathlib import Path
 from shutil import copy2
 from ultralytics import YOLO
 
+# Script to fine-tune a YOLO26 nano model on a custom dataset and save the trained model.
+# Loads the pretrained YOLO26 nano model and fine-tunes it on a custom training dataset.
+# The trained model is saved to a specified location for future use.
 
 def main():
     # Load pretrained YOLO26 nano model.
